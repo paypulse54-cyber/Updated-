@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Bonus App — All in One</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    body { font-family: Arial, sans-serif; background:#f4f4f4; margin:0; padding:18px; display:flex; justify-content:center; }
+    .wrap { width:100%; max-width:420px; }
+    .card { background:white; border-radius:10px; box-shadow:0 4px 12px rgba(0,0,0,0.08); padding:16px; margin-bottom:16px; }
+    h2 { margin:0 0 8px 0; color:#1a237e; font-size:20px; }
+    input, select, button, textarea { width:100%; padding:10px; margin:8px 0; box-sizing:border-box; border-radius:6px; border:1px solid #d0d0d0; font-size:15px; }
+    button { background:#1976d2; color:white; border:none; cursor:pointer; }
+    button.secondary { background:#4caf50; }
+    button.warn { background:#ff7043; }
+    .small { font-size:13px; color:#555; margin:6px 0; }
+    .hidden { display:none; }
+    .balance { font-size:18px; color:#2e7d32; font-weight:700; margin:6px 0; }
+    .task { display:flex; justify-content:space-between; align-items:center; padding:6px 0; }
+    .task .status { font-weight:700; }
+    canvas { background:#000; display:block; margin: 10px auto; border-radius:6px; touch-action:none; }
+    .tx { font-size:13px; padding:8px; border-bottom:1px solid #eee; }
+    .link { word-break:break-all; color:#1976d2; text-decoration:none; }
+    .dir-pad { display:flex; gap:8px; justify-content:center; margin-top:8px; }
+    .dir-pad button { width:60px; height:44px; border-radius:8px; font-weight:700; }
+    .flex-row { display:flex; gap:8px; }
+    @media (max-width:420px){ .wrap{ padding-bottom:30px; } canvas{ width:300px; height:300px; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+
+    <!-- REGISTER -->
+    <div class="card" id="registerCard">
+      <h2>Register</h2>
+      <input id="regName" placeholder="Full name" />
+      <input id="regEmail" placeholder="Email (used as username)" />
+      <input id="regPassword" type="password" placeholder="Password" />
+      <button onclick="register()">Create account</button>
+      <p class="small">Already have an account? <a href="#" onclick="show('login')">Login</a></p>
+      <p class="small">Share ref: If someone registers with ?ref=theirEmail, referrer gets +1 referral</p>
+    </div>
+
+    <!-- LOGIN -->
+    <div class="card hidden" id="loginCard">
+      <h2>Login</h2>
+      <input id="loginEmail" placeholder="Email" />
+      <input id="loginPassword" type="password" placeholder="Password" />
+      <button onclick="login()">Login</button>
+      <p class="small">Don't have an account? <a href="#" onclick="show('register')">Register</a></p>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div class="card hidden" id="dashboardCard">
+      <h2 id="greet">Hello, User</h2>
+
+      <p class="small">Your referral link (copy & share):</p>
+      <div style="display:flex; gap:8px;">
+        <input id="refLink" readonly style="flex:1" />
+        <button onclick="copyReferral()">Copy</button>
+      </div>
+
+      <p class="small">Referrals: <span id="refCount">0</span></p>
+
+      <p class="small">Balance:</p>
+      <p class="balance">₦<span id="balanceSpan">0</span></p>
+
+      <div style="margin-top:8px;">
+        <h3 style="margin:8px 0 6px 0">Tasks</h3>
+        <div class="task">
+          <div>
+            <div style="font-weight:700">Share referral link</div>
+            <div class="small">Click copy and share the link with friends</div>
+          </div>
+          <div>
+            <button id="shareBtn" onclick="markShared()">Mark as shared</button>
+          </div>
+        </div>
+
+        <div class="task">
+          <div>
+            <div style="font-weight:700">Play Snake (score ≥ 50)</div>
+            <div class="small">Play the built-in Snake game. Reach 50 to complete.</div>
+          </div>
+          <div>
+            <span id="gameStatus" class="status">Not done</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:12px" class="flex-row">
+        <button onclick="show('game')" class="secondary">Play Snake</button>
+        <button onclick="show('withdraw')">Withdraw</button>
+      </div>
+      <div style="margin-top:8px">
+        <button onclick="logout()" class="warn">Logout</button>
+      </div>
+
+      <div style="margin-top:14px;">
+        <h3 style="margin:6px 0">Transaction History</h3>
+        <div id="txHistory" style="max-height:150px; overflow:auto; border-top:1px solid #eee; margin-top:6px;"></div>
+      </div>
+    </div>
+
+    <!-- SNAKE GAME (embedded as a section) -->
+    <div class="card hidden" id="gameCard">
+      <h2>Snake</h2>
+      <div class="small">Use on-screen arrows — reach score 50 to complete the task</div>
+      <canvas id="snakeCanvas" width="300" height="300"></canvas>
+      <div style="display:flex; gap:8px; justify-content:center;">
+        <button id="startBtn">Start / Restart</button>
+        <button id="backBtn">Back</button>
+      </div>
+      <p class="small">Score: <span id="gameScore">0</span></p>
+
+      <!-- on-screen directional pad for touch -->
+      <div class="dir-pad">
+        <button id="btnUp">↑</button>
+      </div>
+      <div class="dir-pad">
+        <button id="btnLeft">←</button>
+        <button id="btnDown">↓</button>
+        <button id="btnRight">→</button>
+      </div>
+    </div>
+
+    <!-- WITHDRAW -->
+    <div class="card hidden" id="withdrawCard">
+      <h2>Withdraw</h2>
+      <p class="small">Enter BPC code to proceed</p>
+      <input id="bpcInput" placeholder="Enter BPC code" />
+      <button onclick="verifyBPC()">Submit code</button>
+      <button onclick="show('dashboard')" style="margin-top:10px">Cancel</button>
+    </div>
+
+    <!-- BANK FORM (appears after code + tasks) -->
+    <div class="card hidden" id="bankCard">
+      <h2>Bank details & amount</h2>
+      <input id="bankName" placeholder="Bank name" />
+      <input id="accNumber" placeholder="Account number" />
+      <input id="accName" placeholder="Account name" />
+      <input id="withdrawAmt" type="number" placeholder="Amount (₦)" />
+      <button onclick="confirmWithdraw()">Confirm withdrawal</button>
+      <button onclick="show('dashboard')" style="margin-top:8px">Cancel</button>
+    </div>
+
+  </div>
+
+<script>
+/* -------------------------
+   Storage helpers & constants
+   ------------------------- */
+const BPC_CODE = "00001245";
+function getUsers(){ return JSON.parse(localStorage.getItem('users') || '{}'); }
+function saveUsers(u){ localStorage.setItem('users', JSON.stringify(u)); }
+function getLogged(){ return localStorage.getItem('loggedInUser') || null; }
+function setLogged(email){ localStorage.setItem('loggedInUser', email); }
+function clearLogged(){ localStorage.removeItem('loggedInUser'); }
+function getRefFromURL(){ try { const url=new URL(window.location.href); return url.searchParams.get('ref'); }catch(e){return null;} }
+
+/* UI show/hide */
+function show(name){
+  ['registerCard','loginCard','dashboardCard','gameCard','withdrawCard','bankCard'].forEach(id=>document.getElementById(id).classList.add('hidden'));
+  if (name==='register') document.getElementById('registerCard').classList.remove('hidden');
+  if (name==='login') document.getElementById('loginCard').classList.remove('hidden');
+  if (name==='dashboard'){ updateDashboard(); document.getElementById('dashboardCard').classList.remove('hidden'); }
+  if (name==='game') document.getElementById('gameCard').classList.remove('hidden');
+  if (name==='withdraw') document.getElementById('withdrawCard').classList.remove('hidden');
+  if (name==='bank') document.getElementById('bankCard').classList.remove('hidden');
+}
+
+/* --------------- Registration & Login --------------- */
+function register(){
+  const name = document.getElementById('regName').value.trim();
+  const email = (document.getElementById('regEmail').value || '').trim().toLowerCase();
+  const pass = document.getElementById('regPassword').value;
+  if(!name||!email||!pass){ alert('Fill all fields'); return; }
+  const users = getUsers();
+  if (users[email]){ alert('Account exists. Please login.'); show('login'); return; }
+  users[email] = { name, password: pass, balance: 200000, referrals:0, tasks:{shared:false,played:false}, transactions:[] };
+  const ref = getRefFromURL();
+  if (ref && ref !== email){ if (users[ref]) users[ref].referrals = (users[ref].referrals || 0)+1; }
+  saveUsers(users);
+  setLogged(email);
+  alert(`Welcome ${name}! ₦200,000 bonus granted.`);
+  show('dashboard');
+}
+
+function login(){
+  const email = (document.getElementById('loginEmail').value || '').trim().toLowerCase();
+  const pass = document.getElementById('loginPassword').value;
+  const users = getUsers();
+  if (users[email] && users[email].password === pass){ setLogged(email); alert(`Welcome back, ${users[email].name}!`); show('dashboard'); }
+  else alert('Invalid email or password');
+}
+function logout(){ clearLogged(); show('login'); }
+
+/* --------------- Dashboard UI & referral --------------- */
+function updateDashboard(){
+  const email = getLogged(); if(!email){ show('login'); return; }
+  const users = getUsers(); const me = users[email]; if(!me){ clearLogged(); show('register'); return; }
+  document.getElementById('greet').innerText = `Hello, ${me.name}`;
+  document.getElementById('balanceSpan').innerText = me.balance;
+  document.getElementById('refCount').innerText = me.referrals || 0;
+  const link = `${window.location.origin}${window.location.pathname}?ref=${encodeURIComponent(email)}`;
+  document.getElementById('refLink').value = link;
+  document.getElementById('gameStatus').innerText = me.tasks.played ? 'Done' : 'Not done';
+  document.getElementById('shareBtn').innerText = me.tasks.shared ? 'Shared ✓' : 'Mark as shared';
+  // tx history
+  const txDiv = document.getElementById('txHistory'); txDiv.innerHTML = '';
+  const txs = me.transactions || [];
+  if(txs.length===0) txDiv.innerHTML = '<div class="small">No transactions yet.</div>';
+  else txs.slice().reverse().forEach(t=>{
+    const el=document.createElement('div'); el.className='tx';
+    el.innerHTML = `<strong>₦${t.amount}</strong> — ${t.status}<div class="small">${t.bank} • ${t.acc} • ${new Date(t.date).toLocaleString()}</div>`;
+    txDiv.appendChild(el);
+  });
+}
+
+/* copy referral link */
+function copyReferral(){
+  const link = document.getElementById('refLink').value;
+  navigator.clipboard?.writeText(link).then(()=>{ alert('Referral link copied!'); markShared(); })
+  .catch(()=>{ document.getElementById('refLink').select(); try{ document.execCommand('copy'); alert('Copied (fallback).'); markShared(); }catch(e){ alert('Could not copy automatically. Please copy manually.'); }});
+}
+function markShared(){ const email=getLogged(); if(!email) return; const users=getUsers(); users[email].tasks.shared=true; saveUsers(users); updateDashboard(); alert('Share task marked done.'); }
+
+/* --------------- Snake Game (embedded, working touch) --------------- */
+let game = { running:false, direction:'right', snake:[], food:null, loop:null, score:0 };
+const canvas = document.getElementById('snakeCanvas'); const ctx = canvas.getContext('2d');
+const size = 15; const cols = Math.floor(canvas.width/size); const rows = Math.floor(canvas.height/size);
+
+function startGame(){
+  game.running=true; game.direction='right';
+  game.snake=[{x:6,y:8},{x:5,y:8},{x:4,y:8}]; game.score=0; placeFood(); updateScore();
+  if(game.loop) clearInterval(game.loop);
+  game.loop = setInterval(step, 200); // playable speed
+  draw();
+}
+function step(){
+  const head = {...game.snake[0]};
+  if(game.direction==='right') head.x++;
+  if(game.direction==='left') head.x--;
+  if(game.direction==='up') head.y--;
+  if(game.direction==='down') head.y++;
+  if(head.x<0) head.x = cols-1;
+  if(head.x>=cols) head.x = 0;
+  if(head.y<0) head.y = rows-1;
+  if(head.y>=rows) head.y = 0;
+  for(let s of game.snake) if(s.x===head.x && s.y===head.y) return gameOver();
+  game.snake.unshift(head);
+  if(head.x===game.food.x && head.y===game.food.y){
+    game.score++; updateScore(); placeFood();
+    if(game.score>=50){ // complete task
+      markGamePlayed(); alert('🎉 You reached 50 points! Task completed.'); return gameOver();
+    }
+  } else game.snake.pop();
+  draw();
+}
+function draw(){
+  ctx.fillStyle='#000'; ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle='#fff'; ctx.font='14px sans-serif'; ctx.fillText('Score: '+game.score,8,16);
+  ctx.fillStyle='red'; if(game.food) ctx.fillRect(game.food.x*size, game.food.y*size, size, size);
+  ctx.fillStyle='lime'; for(let s of game.snake) ctx.fillRect(s.x*size, s.y*size, size-1, size-1);
+}
+function placeFood(){ game.food = { x: Math.floor(Math.random()*cols), y: Math.floor(Math.random()*rows) }; 
+  // avoid snake
+  for(let s of game.snake){ if(s.x===game.food.x && s.y===game.food.y) { placeFood(); return; } }
+}
+function updateScore(){ document.getElementById('gameScore').innerText = game.score; }
+function gameOver(){ clearInterval(game.loop); game.running=false; alert('Game Over! Final Score: '+game.score); show('dashboard'); }
+
+/* button + touch controls */
+function dir(d){ if(!game.running) return; const cur = game.direction; if(d==='up' && cur!=='down') game.direction='up';
+  if(d==='down' && cur!=='up') game.direction='down'; if(d==='left' && cur!=='right') game.direction='left'; if(d==='right' && cur!=='left') game.direction='right'; }
+document.getElementById('startBtn').addEventListener('click', startGame);
+document.getElementById('backBtn').addEventListener('click', ()=>{ if(game.loop) clearInterval(game.loop); game.running=false; show('dashboard'); });
+['btnUp','btnDown','btnLeft','btnRight'].forEach(id=>{
+  const el = document.getElementById(id);
+  if(!el) return;
+  el.addEventListener('click', ()=>dir(id==='btnUp'?'up':id==='btnDown'?'down':id==='btnLeft'?'left':'right'));
+  el.addEventListener('touchstart', (e)=>{ e.preventDefault(); dir(id==='btnUp'?'up':id==='btnDown'?'down':id==='btnLeft'?'left':'right'); }, {passive:false});
+});
+document.addEventListener('keydown', (e)=>{ if(e.key==='ArrowUp') dir('up'); if(e.key==='ArrowDown') dir('down'); if(e.key==='ArrowLeft') dir('left'); if(e.key==='ArrowRight') dir('right'); });
+
+function markGamePlayed(){ const email=getLogged(); if(!email) return; const users=getUsers(); if(!users[email].tasks.played){ users[email].tasks.played=true; saveUsers(users); updateDashboard(); } }
+
+/* --------------- Withdraw flow --------------- */
+function verifyBPC(){
+  const code = (document.getElementById('bpcInput').value||'').trim();
+  if(code !== BPC_CODE){ alert('Invalid BPC code'); return; }
+  const email = getLogged(); if(!email) return;
+  const users = getUsers(); const me = users[email]; const missing = [];
+  if(!me.tasks.shared) missing.push('Share referral link');
+  if(!me.tasks.played) missing.push('Play Snake to score 50+');
+  if(missing.length>0){ alert('BPC code valid, but tasks incomplete:\n- '+missing.join('\n- ')); return; }
+  show('bank');
+}
+function confirmWithdraw(){
+  const bank = document.getElementById('bankName').value.trim();
+  const acc = document.getElementById('accNumber').value.trim();
+  const name = document.getElementById('accName').value.trim();
+  const amount = parseInt(document.getElementById('withdrawAmt').value,10);
+  if(!bank || !acc || !name || !amount || amount<=0){ alert('Fill all fields with valid values'); return; }
+  const email = getLogged(); if(!email) return; const users = getUsers(); const me = users[email];
+  if(amount > me.balance){ alert('You cannot withdraw more than your balance'); return; }
+  me.balance -= amount;
+  const tx = { amount, bank, acc, name, status: 'Pending (processing within 24 hours)', date: new Date().toISOString() };
+  me.transactions = me.transactions || []; me.transactions.push(tx);
+  saveUsers(users);
+  alert(`Withdrawal request received.\nAmount: ₦${amount}\nPlease wait 24 hours for processing.`);
+  show('dashboard');
+}
+
+/* --------------- Init on load --------------- */
+window.onload = function(){
+  const logged = getLogged();
+  if (logged) { show('dashboard'); return; }
+  show('register');
+};
+</script>
+</body>
+</html>
